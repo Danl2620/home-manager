@@ -28,10 +28,9 @@
     cmake
     ninja
     eza
-    starship
     just
     glow
-    direnv
+    lazygit
 
     vscode
     helix
@@ -45,24 +44,46 @@
     enableCompletion = true;
 
     shellAliases = {
-      ls = "exa --color=auto";
+      ls = "eza --color=auto";
       ll = "ls -lF";
-      hm = "home-manager";
       ##rk="${pkgs.racket}/bin/racket";
-      e = "nohup ${pkgs.emacs}/Contents/MacOS/Emacs $@ &";
-      lg = "${pkgs.lazygit}/bin/lazygit $@";
     };
+
+    # Carried over from the old ~/.zshenv
+    envExtra = ''
+      [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+      if JAVA_HOME=$(/usr/libexec/java_home 2>/dev/null); then
+        export JAVA_HOME
+        path=("$JAVA_HOME/bin" $path)
+      fi
+    '';
 
     initContent = ''
       # Ensure auto-wrap (margin mode) is enabled
       tput smam 2>/dev/null || true
 
-      . "$HOME/.cargo/env"
+      # Carried over from the old ~/etc/profile.sh
+      path=(
+        /usr/local/opt/coreutils/libexec/gnubin
+        "$HOME/.rubies/ruby-3.1.1/bin"
+        $path
+        /usr/local/sbin
+        "$HOME/etc/scripts"
+        "$HOME/go/bin"
+      )
 
-      eval "$(direnv hook zsh)"
-      eval "$(starship init zsh)"
+      e() { nohup "${pkgs.emacs}/Applications/Emacs.app/Contents/MacOS/Emacs" "$@" >/dev/null 2>&1 & }
+
+      source ~/.zsh_hm
     '';
   };
+
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+  };
+
+  programs.starship.enable = true;
 
   # Home Manager is pretty good at managing dotfiles. The primary way to manage
   # plain files is through 'home.file'.
@@ -100,13 +121,14 @@
       alias gci='git commit'
       alias lg='lazygit'
     '';
+    # Starship config lives in the repo now; programs.starship only writes it when settings is set
+    ".config/starship.toml".source = ./config/starship.toml;
     ".zsh_git_tools".source = ./shell/git-tools.sh;
     ".zsh_hm".text = ''
       source ~/.zsh_aliases
       source ~/.zsh_git_tools
     '';
     # ".config/zed/settings.json".source = ./config/zed/settings.json;
-    # ".config/starship.toml".source = ./config/starship.toml;
     ".config/nixpkgs/config.nix".source = ./config/nixpkgs/config.nix;
     # ".vimrc".source = ./config/vimrc;
   };
@@ -128,7 +150,7 @@
   #  /etc/profiles/per-user/dliebgold/etc/profile.d/hm-session-vars.sh
   #
   home.sessionVariables = {
-    EDITOR = "nvim";
+    EDITOR = "hx";
   };
 
   # Let Home Manager install and manage itself.
