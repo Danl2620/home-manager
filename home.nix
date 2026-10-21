@@ -3,19 +3,18 @@
   pkgs,
   ...
 }: {
-
   nixpkgs = {
     config = {
       allowUnfree = true;
       # allowUnfreePredicate can be used to only allow specific packages
-      # allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "package-name" ]; 
+      # allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "package-name" ];
     };
   };
 
   # Home Manager needs a bit of information about you and the paths it should
   # manage.
   home.username = "danl";
-  home.homeDirectory = "/home/danl";
+  home.homeDirectory = "/Users/danl";
   home.stateVersion = "25.11"; # Please read the comment before changing.
   home.packages = with pkgs; [
     # (pkgs.nerdfonts.override { fonts = [ "FantasqueSansMono" ]; })
@@ -39,31 +38,31 @@
     claude-code
     meld
     serie
- ];
+  ];
 
-  # programs.zsh = {
-  #   enable = true;
-  #   enableCompletion = true;
-  #
-  #   shellAliases = {
-  #     ls = "exa --color=auto";
-  #     ll = "ls -lF";
-  #     hm = "home-manager";
-  #     ##rk="${pkgs.racket}/bin/racket";
-  #     e = "nohup ${pkgs.emacs}/Contents/MacOS/Emacs $@ &";
-  #     lg = "${pkgs.lazygit}/bin/lazygit $@";
-  #   };
-  #
-  #   initContent = ''
-  #     # Ensure auto-wrap (margin mode) is enabled
-  #     tput smam 2>/dev/null || true
-  #
-  #     . "$HOME/.cargo/env"
-  #
-  #     eval "$(direnv hook zsh)"
-  #     eval "$(starship init zsh)"
-  #   '';
-  # };
+  programs.zsh = {
+    enable = true;
+    enableCompletion = true;
+
+    shellAliases = {
+      ls = "exa --color=auto";
+      ll = "ls -lF";
+      hm = "home-manager";
+      ##rk="${pkgs.racket}/bin/racket";
+      e = "nohup ${pkgs.emacs}/Contents/MacOS/Emacs $@ &";
+      lg = "${pkgs.lazygit}/bin/lazygit $@";
+    };
+
+    initContent = ''
+      # Ensure auto-wrap (margin mode) is enabled
+      tput smam 2>/dev/null || true
+
+      . "$HOME/.cargo/env"
+
+      eval "$(direnv hook zsh)"
+      eval "$(starship init zsh)"
+    '';
+  };
 
   # Home Manager is pretty good at managing dotfiles. The primary way to manage
   # plain files is through 'home.file'.
