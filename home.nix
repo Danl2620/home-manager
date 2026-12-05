@@ -31,6 +31,7 @@
     just
     glow
     lazygit
+    fd
 
     vscode
     helix
@@ -39,15 +40,16 @@
     serie
   ];
 
+  # Shared across zsh and bash so `nix develop` (which always launches bash,
+  # since nixpkgs' stdenv setup sets SHELL=bash) sees the same aliases.
+  home.shellAliases = {
+    ls = "eza --color=auto";
+    ll = "ls -lF";
+  };
+
   programs.zsh = {
     enable = true;
     enableCompletion = true;
-
-    shellAliases = {
-      ls = "eza --color=auto";
-      ll = "ls -lF";
-      ##rk="${pkgs.racket}/bin/racket";
-    };
 
     # Carried over from the old ~/.zshenv
     envExtra = ''
@@ -71,6 +73,35 @@
         "$HOME/etc/scripts"
         "$HOME/go/bin"
       )
+
+      e() { nohup "${pkgs.emacs}/Applications/Emacs.app/Contents/MacOS/Emacs" "$@" >/dev/null 2>&1 & }
+
+      source ~/.zsh_hm
+    '';
+  };
+
+  # `nix develop` always execs bash for its interactive shell (it reads $SHELL
+  # from the dev-shell environment, which nixpkgs' stdenv setup points at its
+  # own bash), regardless of the user's login shell. Without this, that shell
+  # has no aliases, prompt, or direnv/starship integration. initExtra is used
+  # throughout (rather than profileExtra) because that bash is a non-login
+  # shell, so ~/.bash_profile is never sourced.
+  programs.bash = {
+    enable = true;
+    enableCompletion = true;
+
+    initExtra = ''
+      # Ensure auto-wrap (margin mode) is enabled
+      tput smam 2>/dev/null || true
+
+      [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+      if JAVA_HOME=$(/usr/libexec/java_home 2>/dev/null); then
+        export JAVA_HOME
+        export PATH="$JAVA_HOME/bin:$PATH"
+      fi
+
+      # Carried over from the old ~/etc/profile.sh
+      export PATH="/usr/local/opt/coreutils/libexec/gnubin:$HOME/.rubies/ruby-3.1.1/bin:$PATH:/usr/local/sbin:$HOME/etc/scripts:$HOME/go/bin"
 
       e() { nohup "${pkgs.emacs}/Applications/Emacs.app/Contents/MacOS/Emacs" "$@" >/dev/null 2>&1 & }
 
