@@ -76,8 +76,37 @@
 
       e() { nohup "${pkgs.emacs}/Applications/Emacs.app/Contents/MacOS/Emacs" "$@" >/dev/null 2>&1 & }
 
+      # Line-editing keys (kitty sends these; zsh has no default bindings)
+      bindkey '^[[H'    beginning-of-line   # Home
+      bindkey '^[[F'    end-of-line         # End
+      bindkey '^[OH'    beginning-of-line   # Home (application mode)
+      bindkey '^[OF'    end-of-line         # End (application mode)
+      bindkey '^[[3~'   delete-char         # Delete
+      bindkey '^[[1;3D' backward-word       # Option-Left
+      bindkey '^[[1;3C' forward-word        # Option-Right
+      bindkey '^[b'     backward-word
+      bindkey '^[f'     forward-word
+
       source ~/.zsh_hm
     '';
+  };
+
+  # kitty itself is installed outside Nix (/usr/local/bin/kitty); only manage its config.
+  programs.kitty = {
+    enable = true;
+    package = null;
+    font = {
+      name = "TerminessTTF Nerd Font Mono";
+      size = 18;
+    };
+    settings = {
+      macos_option_as_alt = "yes";
+    };
+    keybindings = {
+      # Cmd-Left/Right act as Home/End (Ctrl-A / Ctrl-E)
+      "cmd+left" = "send_text all \\x01";
+      "cmd+right" = "send_text all \\x05";
+    };
   };
 
   # `nix develop` always execs bash for its interactive shell (it reads $SHELL
