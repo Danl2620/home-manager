@@ -1,7 +1,7 @@
 # Home Manager tasks. Run `just` to list them.
 
-# Name of the homeConfigurations entry in flake.nix
-config := env("HM_CONFIG", "danl")
+# Name of the homeConfigurations entry in flake.nix (defaults to $USER)
+config := env("HM_CONFIG", env("USER"))
 flake := justfile_directory() + "#" + config
 
 [private]

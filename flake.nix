@@ -15,21 +15,40 @@
     home-manager,
     ...
   }: let
-    system = "x86_64-darwin";
-    pkgs = nixpkgs.legacyPackages.${system};
-    danConfig = home-manager.lib.homeManagerConfiguration {
-      inherit pkgs;
+    systems = ["x86_64-darwin" "x86_64-linux"];
 
-      # Specify your home configuration modules here, for example,
-      # the path to your home.nix.
-      modules = [./home.nix];
-
-      # Optionally use extraSpecialArgs
-      # to pass through arguments to home.nix
-    };
+    # Config names match $USER so `home-manager switch --flake .` finds them.
+    mkHome = {
+      system,
+      username,
+      homeDirectory,
+    }:
+      home-manager.lib.homeManagerConfiguration {
+        pkgs = nixpkgs.legacyPackages.${system};
+        modules = [
+          ./home.nix
+          (
+            if nixpkgs.lib.hasSuffix "darwin" system
+            then ./darwin.nix
+            else ./linux.nix
+          )
+          {home = {inherit username homeDirectory;};}
+        ];
+      };
   in {
-    ##homeConfigurations."dliebgold" = danConfig;
-    homeConfigurations."danl" = danConfig;
-    formatter.${system} = pkgs.alejandra;
+    homeConfigurations = {
+      "danl" = mkHome {
+        system = "x86_64-darwin";
+        username = "danl";
+        homeDirectory = "/Users/danl";
+      };
+      "danl653" = mkHome {
+        system = "x86_64-linux";
+        username = "danl653";
+        homeDirectory = "/home/danl653";
+      };
+    };
+
+    formatter = nixpkgs.lib.genAttrs systems (system: nixpkgs.legacyPackages.${system}.alejandra);
   };
 }

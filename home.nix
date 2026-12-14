@@ -11,10 +11,8 @@
     };
   };
 
-  # Home Manager needs a bit of information about you and the paths it should
-  # manage.
-  home.username = "danl";
-  home.homeDirectory = "/Users/danl";
+  # home.username and home.homeDirectory are set per machine in flake.nix;
+  # platform-specific settings live in darwin.nix and linux.nix.
   home.stateVersion = "25.11"; # Please read the comment before changing.
   home.packages = with pkgs; [
     # (pkgs.nerdfonts.override { fonts = [ "FantasqueSansMono" ]; })
@@ -24,7 +22,6 @@
     git
     git-lfs
     curl
-    which
     cmake
     ninja
     eza
@@ -40,41 +37,70 @@
     serie
   ];
 
-  # Shared across zsh and bash so `nix develop` (which always launches bash,
-  # since nixpkgs' stdenv setup sets SHELL=bash) sees the same aliases.
+  home.sessionPath = [
+    "$HOME/etc/scripts"
+    "$HOME/go/bin"
+  ];
+
+  # Shared across zsh, bash and fish so `nix develop` (which always launches
+  # bash, since nixpkgs' stdenv setup sets SHELL=bash) sees the same aliases.
   home.shellAliases = {
     ls = "eza --color=auto";
     ll = "ls -lF";
+
+    # grep colors
+    grep = "grep --color=auto";
+    egrep = "egrep --color=auto";
+    fgrep = "fgrep --color=auto";
+
+    # Home Manager
+    hm = "home-manager";
+    hms = "home-manager switch";
+
+    # Git shortcuts (supplementing git aliases)
+    gst = "git status";
+    gco = "git checkout";
+    gci = "git commit";
+    lg = "lazygit";
+  };
+
+  # Login shell is still bash; kitty launches fish while trying it out.
+  programs.fish = {
+    enable = true;
+    interactiveShellInit = ''
+      test -f "$HOME/.cargo/env.fish"; and source "$HOME/.cargo/env.fish"
+    '';
+    # Fish port of shell/git-tools.sh
+    functions.git-meld3 = ''
+      set -l target master
+      set -q argv[1]; and set target $argv[1]
+      set -l current HEAD
+      set -q argv[2]; and set current $argv[2]
+      set -l base (git merge-base $target $current)
+      set -l temp (mktemp -d)
+
+      mkdir -p $temp/target $temp/current $temp/base
+
+      git archive $base | tar -x -C $temp/base
+      git archive $target | tar -x -C $temp/target
+      git archive $current | tar -x -C $temp/current
+
+      meld $temp/target $temp/base $temp/current
+      rm -rf $temp
+    '';
   };
 
   programs.zsh = {
     enable = true;
     enableCompletion = true;
 
-    # Carried over from the old ~/.zshenv
     envExtra = ''
       [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-      if JAVA_HOME=$(/usr/libexec/java_home 2>/dev/null); then
-        export JAVA_HOME
-        path=("$JAVA_HOME/bin" $path)
-      fi
     '';
 
     initContent = ''
       # Ensure auto-wrap (margin mode) is enabled
       tput smam 2>/dev/null || true
-
-      # Carried over from the old ~/etc/profile.sh
-      path=(
-        /usr/local/opt/coreutils/libexec/gnubin
-        "$HOME/.rubies/ruby-3.1.1/bin"
-        $path
-        /usr/local/sbin
-        "$HOME/etc/scripts"
-        "$HOME/go/bin"
-      )
-
-      e() { nohup "${pkgs.emacs}/Applications/Emacs.app/Contents/MacOS/Emacs" "$@" >/dev/null 2>&1 & }
 
       # Line-editing keys (kitty sends these; zsh has no default bindings)
       bindkey '^[[H'    beginning-of-line   # Home
@@ -91,21 +117,11 @@
     '';
   };
 
-  # kitty itself is installed outside Nix (/usr/local/bin/kitty); only manage its config.
   programs.kitty = {
     enable = true;
-    package = null;
     font = {
       name = "TerminessTTF Nerd Font Mono";
       size = 18;
-    };
-    settings = {
-      macos_option_as_alt = "yes";
-    };
-    keybindings = {
-      # Cmd-Left/Right act as Home/End (Ctrl-A / Ctrl-E)
-      "cmd+left" = "send_text all \\x01";
-      "cmd+right" = "send_text all \\x05";
     };
   };
 
@@ -124,15 +140,6 @@
       tput smam 2>/dev/null || true
 
       [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-      if JAVA_HOME=$(/usr/libexec/java_home 2>/dev/null); then
-        export JAVA_HOME
-        export PATH="$JAVA_HOME/bin:$PATH"
-      fi
-
-      # Carried over from the old ~/etc/profile.sh
-      export PATH="/usr/local/opt/coreutils/libexec/gnubin:$HOME/.rubies/ruby-3.1.1/bin:$PATH:/usr/local/sbin:$HOME/etc/scripts:$HOME/go/bin"
-
-      e() { nohup "${pkgs.emacs}/Applications/Emacs.app/Contents/MacOS/Emacs" "$@" >/dev/null 2>&1 & }
 
       source ~/.zsh_hm
     '';
@@ -159,33 +166,10 @@
     #   org.gradle.daemon.idletimeout=3600000
     # '';
     ".gitignore_global".source = ./config/git/gitignore_global;
-    ".zsh_aliases".text = ''
-      # Directory listing
-      # alias ls='eza --color=auto'
-      # alias ll='eza -lF'
-      # alias la='eza -laF'
-      # alias lt='eza -lT'
-
-      # grep colors
-      alias grep='grep --color=auto'
-      alias egrep='egrep --color=auto'
-      alias fgrep='fgrep --color=auto'
-
-      # Home Manager
-      alias hm='home-manager'
-      alias hms='home-manager switch'
-
-      # Git shortcuts (supplementing git aliases)
-      alias gst='git status'
-      alias gco='git checkout'
-      alias gci='git commit'
-      alias lg='lazygit'
-    '';
     # Starship config lives in the repo now; programs.starship only writes it when settings is set
     ".config/starship.toml".source = ./config/starship.toml;
     ".zsh_git_tools".source = ./shell/git-tools.sh;
     ".zsh_hm".text = ''
-      source ~/.zsh_aliases
       source ~/.zsh_git_tools
     '';
     # ".config/zed/settings.json".source = ./config/zed/settings.json;
@@ -222,7 +206,7 @@
     settings = {
       user = {
         name = "Dan Liebgold";
-        email = "dan.liebgold@gmail.com";
+        email = "dan.ml.901@gmail.com";
       };
       aliases = {
         st = "status";
@@ -247,11 +231,6 @@
       };
       diff.tool = "meld";
       merge.tool = "meld";
-      url = {
-        "ssh://git@host" = {
-          insteadOf = "otherhost";
-        };
-      };
     };
   };
 }
