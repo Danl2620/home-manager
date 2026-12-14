@@ -1,16 +1,10 @@
 # Linux-only settings.
-{pkgs, ...}: {
-  home.packages = with pkgs; [
-    nerd-fonts.terminess-ttf
-  ];
-
-  # Lets kitty and other apps find fonts installed through home.packages.
-  fonts.fontconfig.enable = true;
-
+{...}: {
   programs.emacs.enable = true;
 
-  # Trying fish without changing the login shell; set to "zsh" to try that instead.
-  programs.kitty.settings.shell = "fish";
+  # The terminal here is Sekka's Hotaru, which launches fish via
+  # /etc/xdg/aizome/hotaru-shell, so kitty isn't installed; only its config is kept.
+  programs.kitty.package = null;
 
   programs.zsh.initContent = ''
     e() { nohup emacs "$@" >/dev/null 2>&1 & }
